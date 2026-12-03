@@ -47,27 +47,35 @@ module.exports = async (req, res) => {
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ erro: 'formato' });
 
-  try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 450,
-        system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
-        messages: msgs,
-      }),
-    });
-    const j = await r.json();
-    if (!r.ok) {
-      console.error('anthropic', r.status, JSON.stringify(j).slice(0, 300));
-      return res.status(502).json({ erro: 'ia' });
+  const corpo = JSON.stringify({
+    model: MODEL,
+    max_tokens: 800,
+    system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
+    messages: msgs,
+  });
+  let ultimo = 'ia';
+  for (let tent = 0; tent < 2; tent++) {
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: corpo,
+      });
+      const j = await r.json();
+      if (!r.ok) {
+        console.error('anthropic', r.status, JSON.stringify(j).slice(0, 300));
+        ultimo = 'ia_' + r.status;
+        if (r.status >= 500 || r.status === 429) { await new Promise((ok) => setTimeout(ok, 700)); continue; }
+        break;
+      }
+      const texto = (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+      console.log('uso', JSON.stringify(j.usage || {}), 'stop', j.stop_reason);
+      if (!texto) { console.error('vazio', j.stop_reason, JSON.stringify(j.content || []).slice(0, 200)); ultimo = 'vazio'; continue; }
+      return res.status(200).json({ reply: texto });
+    } catch (e) {
+      console.error('falha', String(e).slice(0, 200));
+      ultimo = 'falha';
     }
-    const texto = (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
-    console.log('uso', JSON.stringify(j.usage || {}));
-    return res.status(200).json({ reply: texto });
-  } catch (e) {
-    console.error('falha', String(e).slice(0, 200));
-    return res.status(502).json({ erro: 'ia' });
   }
+  return res.status(502).json({ erro: ultimo });
 };
