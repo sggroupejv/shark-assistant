@@ -1,6 +1,6 @@
 const { SYSTEM } = require('../lib/prompt.js');
 
-const ORIGENS = [/^https:\/\/(www\.)?sharkbike\.com\.br$/, /^https:\/\/sggroupejv\.github\.io$/, /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/localhost(:\d+)?$/];
+const ORIGENS = [/^https:\/\/(www\.)?sharkbike\.com\.br$/, /^https:\/\/[a-z0-9-]+\.lojavirtualnuvem\.com\.br$/, /^https:\/\/sggroupejv\.github\.io$/, /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/localhost(:\d+)?$/];
 const MODEL = process.env.MODEL || 'claude-haiku-5-5';
 const POR_HORA = Number(process.env.LIMITE_POR_HORA || 40);
 const POR_DIA_GLOBAL = Number(process.env.LIMITE_DIA || 1500);
