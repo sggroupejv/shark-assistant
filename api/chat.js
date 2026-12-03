@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
   msgs = msgs
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .map((m) => ({ role: m.role, content: m.content.slice(0, 600) }))
-    .slice(-12);
+    .slice(-24);
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ erro: 'formato' });
 
